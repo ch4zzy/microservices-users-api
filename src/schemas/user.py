@@ -3,21 +3,26 @@ from typing import Optional
 from pydantic import BaseModel
 
 
-class UserSchema(BaseModel):
+class UserBase(BaseModel):
     name: str
     email: str
 
 
-class UserCreate(UserSchema):
-    id: Optional[int] = None
-
-
-class UserCreateResponse(UserSchema):
+class UserResponse(UserBase):
     id: int
 
 
-class UserResponse(UserSchema):
-    id: Optional[int] = None
+class UserCreate(UserBase):
+    ...
+
+
+class UserPut(UserBase):
+    ...
+
+
+class UserPatch(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
 
 
 class UserList(BaseModel):
