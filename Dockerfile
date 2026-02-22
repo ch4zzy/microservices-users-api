@@ -13,8 +13,11 @@ COPY pyproject.toml uv.lock* ./
 
 RUN uv pip install --system --no-cache-dir .
 
+
+COPY ./alembic ./alembic
+COPY ./alembic.ini .
 COPY ./src ./src
 
 EXPOSE 5000
 
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "5000"]
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]

@@ -1,7 +1,17 @@
-.PHONY: build up down
+COMPOSE_FILE=docker-compose.yml
+
+.PHONY: build up down logs restart
 
 build:
-	docker build -t user-api .
+	docker compose -f $(COMPOSE_FILE) build
 
 up:
-	docker run -p "5000:5000" user-api
+	docker compose -f $(COMPOSE_FILE) up -d
+
+down:
+	docker compose -f $(COMPOSE_FILE) down
+
+logs:
+	docker compose -f $(COMPOSE_FILE) logs -f
+
+restart: down up

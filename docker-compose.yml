@@ -1,0 +1,13 @@
+services:
+    uz-employee-tickets:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        volumes:
+            - ./src:/app/src
+            - ./alembic:/app/alembic
+            - ./alembic.ini:/app/alembic.ini
+        ports:
+            - "5001:5000"
+        env_file:
+            - .env

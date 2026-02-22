@@ -1,16 +1,15 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.params import Depends
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from api.dependencies import get_db_session
+from database.models import User
 from schemas.user import UserList, UserCreate, UserResponse, UserPatch, UserPut
 
 router = APIRouter(prefix="/user", tags=["user"])
-
-users = UserList(
-    users=[
-        UserResponse(id=1, name="John Doe", email="john@example.com"),
-        UserResponse(id=2, name="Jane Smith", email="jane@example.com"),
-    ]
-)
 
 
 @router.get(
@@ -18,8 +17,12 @@ users = UserList(
     response_model=UserList,
     status_code=status.HTTP_200_OK
 )
-async def list_users():
-    return users
+async def list_users(
+        session: AsyncSession = Depends(get_db_session)
+):
+    users = await session.execute(select(User))
+    users = users.scalars().all()
+    return UserList(users=users)
 
 
 @router.get(
@@ -27,11 +30,14 @@ async def list_users():
     response_model=UserResponse,
     status_code=status.HTTP_200_OK
 )
-async def get_user(user_id: int):
-    for index, user in enumerate(users.users):
-        if user.id == user_id:
-            return user
-    raise HTTPException(status_code=404, detail="User not found")
+async def get_user(
+        user_id: int,
+        session: AsyncSession = Depends(get_db_session)
+):
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
 
 
 @router.post(
@@ -40,16 +46,22 @@ async def get_user(user_id: int):
     status_code=status.HTTP_201_CREATED
 )
 async def create_user(
-        user: UserCreate
+        user: UserCreate,
+        session: AsyncSession = Depends(get_db_session)
 ):
-    new_id = max([u.id for u in users.users], default=0) + 1
-    new_user = UserResponse(
-        id=new_id,
-        name=user.name,
-        email=user.email
-    )
-    users.users.append(new_user)
-    return new_user.model_dump()
+    new_user = User(**user.model_dump())
+    session.add(new_user)
+    try:
+        await session.commit()
+        await session.refresh(new_user)
+        return new_user
+
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="User with this email already exists"
+        )
 
 
 @router.put(
@@ -57,17 +69,29 @@ async def create_user(
     response_model=UserResponse,
     status_code=status.HTTP_200_OK
 )
-async def update_user(user_id: int, user: UserPut):
-    for index, existing_user in enumerate(users.users):
-        if existing_user.id == user_id:
-            updated_user = UserResponse(
-                id=user_id,
-                name=user.name,
-                email=user.email
-            )
-            users.users[index] = updated_user
-            return updated_user
-    raise HTTPException(status_code=404, detail="User not found")
+async def update_user(
+        user_id: int,
+        user_data: UserPut,
+        session: AsyncSession = Depends(get_db_session)
+):
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    for field, value in user_data.model_dump().items():
+        setattr(user, field, value)
+
+    try:
+        await session.commit()
+        await session.refresh(user)
+        return user
+
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="User with this email already exists"
+        )
 
 
 @router.patch(
@@ -75,23 +99,44 @@ async def update_user(user_id: int, user: UserPut):
     response_model=UserResponse,
     status_code=status.HTTP_200_OK
 )
-async def partial_update_user(user_id: int, user: UserPatch):
-    for existing_user in users.users:
-        if existing_user.id == user_id:
-            update_data = user.model_dump(exclude_unset=True)
-            for field, value in update_data.items():
-                setattr(existing_user, field, value)
-            return existing_user
-    raise HTTPException(status_code=404, detail="User not found")
+async def partial_update_user(
+        user_id: int,
+        user_data: UserPatch,
+        session: AsyncSession = Depends(get_db_session)
+):
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    update_data = user_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(user, field, value)
+
+    try:
+        await session.commit()
+        await session.refresh(user)
+        return user
+
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="User with this email already exists"
+        )
 
 
 @router.delete(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def delete_user(user_id: int):
-    for index, user in enumerate(users.users):
-        if user.id == user_id:
-            users.users.pop(index)
-            return
-    raise HTTPException(status_code=404, detail="User not found")
+async def delete_user(
+        user_id: int,
+        session: AsyncSession = Depends(get_db_session)
+):
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    await session.delete(user)
+    await session.commit()
