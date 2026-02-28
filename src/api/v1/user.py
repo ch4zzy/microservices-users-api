@@ -5,11 +5,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from api.dependencies import get_db_session
+from api.dependencies import get_db_session, get_current_user
 from database.models import User
 from schemas.user import UserList, UserCreate, UserResponse, UserPatch, UserPut
 
-router = APIRouter(prefix="/user", tags=["user"])
+router = APIRouter(prefix="/user", tags=["user"], dependencies=[Depends(get_current_user)])
 
 
 @router.get(

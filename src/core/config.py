@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
 
+    ACCESS_TOKEN_EXPIRE_HOURS: int = 12
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
