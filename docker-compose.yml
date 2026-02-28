@@ -13,6 +13,7 @@ services:
             - .env
         networks:
             - users-api-network
+            - observability-network
 
     postgres:
         image: postgres:18.1-alpine
@@ -31,3 +32,6 @@ volumes:
 networks:
     users-api-network:
         driver: bridge
+
+    observability-network:
+        external: true

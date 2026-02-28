@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
 
     ACCESS_TOKEN_EXPIRE_HOURS: int = 12
+    ELASTIC_URL: str = "http://elasticsearch:9200"
+    SERVICE_NAME: str = "user-api"
 
     class Config:
         env_file = ".env"
