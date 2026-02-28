@@ -1,5 +1,5 @@
 services:
-    uz-employee-tickets:
+    users-api:
         build:
             context: .
             dockerfile: Dockerfile
