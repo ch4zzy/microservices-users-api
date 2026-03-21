@@ -11,3 +11,23 @@ services:
             - "5001:5000"
         env_file:
             - .env
+        networks:
+            - users-api-network
+
+    postgres:
+        image: postgres:18.1-alpine
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        env_file:
+            - .env
+        ports:
+            - "5433:5432"
+        networks:
+            - users-api-network
+
+volumes:
+    postgres_data:
+
+networks:
+    users-api-network:
+        driver: bridge
